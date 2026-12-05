@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Cliente</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+    <h1 th:text="${cliente.id == null} ? '➕ Novo cliente' : '✏️ Editar cliente'">➕ Novo cliente</h1>
+    <a class="btn" th:href="@{/clientes/listar}">Voltar</a>
+</header>
+
+<main>
+    <div th:if="${erroCep}" class="alert alert-erro" th:text="${erroCep}"></div>
+
+    <form th:action="@{/clientes/salvar}" th:object="${cliente}" method="post" class="form">
+        <input type="hidden" th:field="*{id}">
+
+        <div class="campo">
+            <label for="nome">Nome:</label>
+            <input th:field="*{nome}" type="text" id="nome" required>
+        </div>
+
+        <div class="campo">
+            <label for="telefone">Telefone:</label>
+            <input th:field="*{telefone}" type="text" id="telefone" placeholder="(11) 99999-9999" required>
+        </div>
+
+        <div class="campo">
+            <label for="email">E-mail:</label>
+            <input th:field="*{email}" type="email" id="email" placeholder="cliente@email.com">
+        </div>
+
+        <div class="campo">
+            <label for="cep">CEP:</label>
+            <input th:field="*{endereco.cep}" type="text" id="cep" placeholder="00000-000" maxlength="9">
+            <small id="cep-status"></small>
+        </div>
+
+        <div class="campo">
+            <label for="logradouro">Logradouro:</label>
+            <input th:field="*{endereco.logradouro}" type="text" id="logradouro">
+        </div>
+
+        <div class="campo">
+            <label for="numero">Número:</label>
+            <input th:field="*{endereco.numero}" type="text" id="numero">
+        </div>
+
+        <div class="campo">
+            <label for="complemento">Complemento:</label>
+            <input th:field="*{endereco.complemento}" type="text" id="complemento" placeholder="Apto, bloco, fundos...">
+        </div>
+
+        <div class="campo">
+            <label for="bairro">Bairro:</label>
+            <input th:field="*{endereco.bairro}" type="text" id="bairro">
+        </div>
+
+        <div class="campo">
+            <label for="cidade">Cidade:</label>
+            <input th:field="*{endereco.cidade}" type="text" id="cidade">
+        </div>
+
+        <div class="campo">
+            <label for="uf">UF:</label>
+            <input th:field="*{endereco.uf}" type="text" id="uf" maxlength="2">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Salvar</button>
+    </form>
+</main>
+
+<script>
+    const cepInput = document.getElementById("cep");
+    const statusEl = document.getElementById("cep-status");
+
+    function limparEndereco() {
+        document.getElementById("logradouro").value = "";
+        document.getElementById("bairro").value = "";
+        document.getElementById("cidade").value = "";
+        document.getElementById("uf").value = "";
+    }
+
+    cepInput.addEventListener("blur", async () => {
+        const cepLimpo = cepInput.value.replace(/\D/g, "");
+        statusEl.textContent = "";
+
+        if (!cepLimpo) {
+            return;
+        }
+
+        if (cepLimpo.length !== 8) {
+            statusEl.textContent = "Digite um CEP válido com 8 dígitos.";
+            return;
+        }
+
+        statusEl.textContent = "Buscando CEP...";
+
+        try {
+            const response = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+            const data = await response.json();
+
+            if (data.erro) {
+                limparEndereco();
+                statusEl.textContent = "CEP não encontrado.";
+                return;
+            }
+
+            document.getElementById("logradouro").value = data.logradouro || "";
+            document.getElementById("bairro").value = data.bairro || "";
+            document.getElementById("cidade").value = data.localidade || "";
+            document.getElementById("uf").value = data.uf || "";
+
+            const complementoInput = document.getElementById("complemento");
+            if (!complementoInput.value && data.complemento) {
+                complementoInput.value = data.complemento;
+            }
+
+            statusEl.textContent = "";
+        } catch (e) {
+            statusEl.textContent = "Não foi possível consultar o ViaCEP agora.";
+        }
+    });
+</script>
+</body>
+</html>
